@@ -46,6 +46,7 @@ class TenantRlsIntegrationTest {
                     "(10001,1," + categoryOne + ",'EXPENSE',100),(20001," + tenantTwo + "," + categoryTwo + ",'EXPENSE',200)");
             statement.execute("CREATE ROLE budget_rls_test NOLOGIN");
             statement.execute("GRANT SELECT, INSERT ON transactions TO budget_rls_test");
+            statement.execute("GRANT SELECT, INSERT ON tenants TO budget_rls_test");
         }
     }
 
@@ -67,6 +68,18 @@ class TenantRlsIntegrationTest {
             SQLException failure = assertThrows(SQLException.class, () -> statement.execute(
                     "INSERT INTO transactions(id,tenant_id,category_id,type,amount) VALUES (30002,1," + categoryTwo + ",'EXPENSE',300)"));
             assertEquals("23503", failure.getSQLState());
+        }
+    }
+
+    @Test
+    void tenantsRlsUsesTenantIdAsThePrimaryKey() throws Exception {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("SET ROLE budget_rls_test");
+            statement.execute("SELECT set_config('app.tenant_id','1',false)");
+            assertEquals(1, scalarLong(statement, "SELECT count(*) FROM tenants"));
+            SQLException failure = assertThrows(SQLException.class, () -> statement.execute(
+                    "INSERT INTO tenants(id,name,status) VALUES (" + tenantTwo + ",'不正な追加','ACTIVE')"));
+            assertEquals("42501", failure.getSQLState());
         }
     }
 

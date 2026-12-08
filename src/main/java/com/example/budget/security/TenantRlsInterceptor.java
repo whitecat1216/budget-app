@@ -44,9 +44,9 @@ public class TenantRlsInterceptor implements Interceptor {
         boolean autoCommit = connection.getAutoCommit();
         MappedStatement statement = (MappedStatement) invocation.getArgs()[0];
         Object parameters = invocation.getArgs()[1];
-        Long tenantId = tenantId(parameters);
-        if (tenantId == null) tenantId = currentTenantOrNull();
         boolean bypass = GLOBAL_STATEMENTS.contains(statement.getId());
+        Long tenantId = bypass ? null : tenantId(parameters);
+        if (!bypass && tenantId == null) tenantId = currentTenantOrNull();
 
         setConfig(connection, "app.tenant_id", tenantId == null ? "" : tenantId.toString(), !autoCommit);
         setConfig(connection, "app.rls_bypass", bypass ? "on" : "off", !autoCommit);

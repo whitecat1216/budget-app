@@ -118,8 +118,15 @@ BEGIN
             FOREIGN KEY (tenant_id, project_id) REFERENCES projects (tenant_id, id);
     END IF;
 
+    ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
+    DROP POLICY IF EXISTS tenant_isolation ON tenants;
+    CREATE POLICY tenant_isolation ON tenants USING
+        (current_setting('app.rls_bypass', true) = 'on' OR id = NULLIF(current_setting('app.tenant_id', true), '')::BIGINT)
+        WITH CHECK (current_setting('app.rls_bypass', true) = 'on' OR id = NULLIF(current_setting('app.tenant_id', true), '')::BIGINT);
+
     FOREACH tenant_table IN ARRAY ARRAY[
-        'tenants','departments','projects','users','user_scopes','spending_requests','approval_policies',
+        'departments','projects','users','user_scopes','spending_requests','approval_policies',
         'spending_request_approvals','approval_history','audit_logs','notifications','budget_change_requests',
         'accounting_connections','accounting_sync_runs','external_actuals','categories','account_codes','transactions','budgets'
     ] LOOP
